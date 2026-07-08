@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Weekly Planner — StudyFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-aweso
+
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="style_study.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark"><i class="fa-solid fa-graduation-cap"></i></div>
+      <div class="names"><strong>StudyFlow</strong><span>Study Planner</span></div>
+    </div>
+    <nav class="nav-list">
+      <a class="nav-link" href="index.html"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
+      <a class="nav-link" href="board.html"><i class="fa-solid fa-table-columns"></i><span>Board</span></a>
+      <a class="nav-link" href="weekly.html"><i class="fa-solid fa-calendar-week"></i><span>Weekly</span></a>
+      <a class="nav-link" href="daily.html"><i class="fa-solid fa-list-check"></i><span>Daily To-Do</span></a>
+      <a class="nav-link" href="calendar.html"><i class="fa-solid fa-calendar-days"></i><span>Calendar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="hint">Theme</span>
+      <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">
+        <div class="knob" data-theme-knob><i class="fa-solid fa-moon"></i></div>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1>Weekly Planner</h1>
+        <p>Everything due this week, laid out day by day.</p>
+      </div>
+      <div class="topbar-actions">
+        <div class="week-nav">
+          <button class="btn-icon" id="prevWeek"><i class="fa-solid fa-chevron-left"></i></button>
+          <span class="range" id="weekRange"></span>
+          <button class="btn-icon" id="nextWeek"><i class="fa-solid fa-chevron-right"></i></button>
+        </div>
+        <button class="btn btn-ghost" id="thisWeekBtn">This week</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <section class="week-grid" id="weekGrid"></section>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">Add Task</h2>
+      <button id="modalClose"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="taskForm">
+      <div class="field">
+        <label for="fTitle">Title</label>
+        <input type="text" id="fTitle" placeholder="e.g. Finish chapter 4 notes" required maxlength="80">
+      </div>
+      <div class="field">
+        <label for="fDesc">Description (optional)</label>
+        <textarea id="fDesc" placeholder="Add extra detail..." maxlength="300"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="fDate">Due date</label>
+          <input type="date" id="fDate" required>
+        </div>
+        <div class="field">
+          <label for="fStatus">Column</label>
+          <select id="fStatus">
+            <option value="todo">To Do</option>
+            <option value="progress">In Progress</option>
+            <option value="done">Completed</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost btn" id="modalCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> <span id="submitLabel">Save Task</span></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script src="app.js"></script>
+<script>
+(function(){
+  App.initTheme();
+  App.initSidebarActive();
+  App.initTaskModal();
+
+  let weekOffset = 0;
+  const DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+
+  function currentMonday(){
+    return App.addDays(App.mondayOf(App.todayStr()), weekOffset * 7);
+  }
+
+  function render(){
+    const monday = currentMonday();
+    const days = Array.from({length:7}, (_, i) => App.addDays(monday, i));
+    const today = App.todayStr();
+
+    document.getElementById('weekRange').textContent =
+      `${App.formatDate(days[0])} – ${App.formatDate(days[6], {month:'short', day:'numeric', year:'numeric'})}`;
+
+    const grid = document.getElementById('weekGrid');
+    grid.innerHTML = days.map((date, i) => {
+      const tasks = App.tasksByDate(date).sort((a,b) => (a.createdAt||0) - (b.createdAt||0));
+      const isToday = date === today;
+      const taskHtml = tasks.length
+        ? tasks.map(t => `
+            <div class="week-task ${t.status === 'done' ? 'done' : ''}" data-id="${t.id}">
+              <span class="wt-check" data-toggle="${t.id}">${t.status === 'done' ? '<i class="fa-solid fa-check"></i>' : ''}</span>
+              <span class="wt-title" data-edit="${t.id}">${App.escapeHtml(t.title)}</span>
+              <span class="wt-del" data-del="${t.id}"><i class="fa-solid fa-xmark"></i></span>
+            </div>`).join('')
+        : `<div style="font-size:11.5px; color:var(--text-faint); text-align:center; padding:10px 0;">No tasks</div>`;
+
+      return `
+        <div class="week-col ${isToday ? 'today' : ''}">
+          <div class="week-col-head">
+            <span class="dow">${DOW[i]}</span>
+            <span class="dnum">${App.parseDate(date).getDate()}</span>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px;">${taskHtml}</div>
+          <button class="week-add-btn" data-add="${date}"><i class="fa-solid fa-plus"></i> Add task</button>
+        </div>`;
+    }).join('');
+
+    grid.querySelectorAll('[data-add]').forEach(btn => {
+      btn.addEventListener('click', () => App.openAddTaskModal({ dueDate: btn.dataset.add }));
+    });
+    grid.querySelectorAll('[data-toggle]').forEach(el => {
+      el.addEventListener('click', () => {
+        const task = App.getTask(el.dataset.toggle);
+        if(!task) return;
+        const goingDone = task.status !== 'done';
+        App.updateTask(task.id, { status: goingDone ? 'done' : 'todo' });
+        if(goingDone){
+          App.celebrate(el.closest('.week-col'));
+          App.showToast(`"${task.title}" completed 🎉`, 'success', 'fa-circle-check');
+        }
+      });
+    });
+    grid.querySelectorAll('[data-edit]').forEach(el => {
+      el.addEventListener('click', () => App.openEditTaskModal(el.dataset.edit));
+    });
+    grid.querySelectorAll('[data-del]').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const task = App.getTask(el.dataset.del);
+        App.deleteTask(el.dataset.del);
+        if(task) App.showToast(`"${task.title}" deleted`, 'danger', 'fa-trash');
+      });
+    });
+  }
+
+  document.getElementById('prevWeek').addEventListener('click', () => { weekOffset--; render(); });
+  document.getElementById('nextWeek').addEventListener('click', () => { weekOffset++; render(); });
+  document.getElementById('thisWeekBtn').addEventListener('click', () => { weekOffset = 0; render(); });
+  document.addEventListener('tasks:changed', render);
+  render();
+})();
+</script>
+</body>
+</html>

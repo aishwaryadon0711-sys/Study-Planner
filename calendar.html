@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar — StudyFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark"><i class="fa-solid fa-graduation-cap"></i></div>
+      <div class="names"><strong>StudyFlow</strong><span>Study Planner</span></div>
+    </div>
+    <nav class="nav-list">
+      <a class="nav-link" href="index.html"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
+      <a class="nav-link" href="board.html"><i class="fa-solid fa-table-columns"></i><span>Board</span></a>
+      <a class="nav-link" href="weekly.html"><i class="fa-solid fa-calendar-week"></i><span>Weekly</span></a>
+      <a class="nav-link" href="daily.html"><i class="fa-solid fa-list-check"></i><span>Daily To-Do</span></a>
+      <a class="nav-link" href="calendar.html"><i class="fa-solid fa-calendar-days"></i><span>Calendar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="hint">Theme</span>
+      <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">
+        <div class="knob" data-theme-knob><i class="fa-solid fa-moon"></i></div>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1>Calendar</h1>
+        <p>Every task, mapped to its due date.</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="addTaskBtn"><i class="fa-solid fa-plus"></i> Add Task</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="cal-layout">
+        <div class="card cal-card">
+          <div class="cal-head">
+            <button class="btn-icon" id="prevMonth"><i class="fa-solid fa-chevron-left"></i></button>
+            <span class="month-label" id="monthLabel"></span>
+            <button class="btn-icon" id="nextMonth"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          <div id="fullCalendar"></div>
+        </div>
+
+        <div class="card day-panel">
+          <h3 id="panelDate">Today</h3>
+          <p class="sub" id="panelSub">Tasks due this day</p>
+          <div id="panelList" style="display:flex; flex-direction:column; gap:10px;"></div>
+          <button class="btn btn-primary" id="panelAddBtn" style="width:100%; justify-content:center; margin-top:14px;">
+            <i class="fa-solid fa-plus"></i> Add task for this day
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">Add Task</h2>
+      <button id="modalClose"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="taskForm">
+      <div class="field">
+        <label for="fTitle">Title</label>
+        <input type="text" id="fTitle" placeholder="e.g. Finish chapter 4 notes" required maxlength="80">
+      </div>
+      <div class="field">
+        <label for="fDesc">Description (optional)</label>
+        <textarea id="fDesc" placeholder="Add extra detail..." maxlength="300"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="fDate">Due date</label>
+          <input type="date" id="fDate" required>
+        </div>
+        <div class="field">
+          <label for="fStatus">Column</label>
+          <select id="fStatus">
+            <option value="todo">To Do</option>
+            <option value="progress">In Progress</option>
+            <option value="done">Completed</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost btn" id="modalCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> <span id="submitLabel">Save Task</span></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script src="app.js"></script>
+<script>
+(function(){
+  App.initTheme();
+  App.initSidebarActive();
+  App.initTaskModal();
+
+  const params = new URLSearchParams(location.search);
+  let viewDate = params.get('date') || App.todayStr();
+  let selected = params.get('date') || App.todayStr();
+
+  document.getElementById('addTaskBtn').addEventListener('click', () => App.openAddTaskModal({ dueDate: selected }));
+  document.getElementById('panelAddBtn').addEventListener('click', () => App.openAddTaskModal({ dueDate: selected }));
+
+  function renderMonthLabel(){
+    document.getElementById('monthLabel').textContent =
+      App.parseDate(viewDate).toLocaleDateString(undefined, { month:'long', year:'numeric' });
+  }
+
+  function renderCal(){
+    renderMonthLabel();
+    App.renderCalendar(document.getElementById('fullCalendar'), viewDate, {
+      selected,
+      onSelect: (d) => { selected = d; renderCal(); renderPanel(); }
+    });
+  }
+
+  function renderPanel(){
+    const isToday = selected === App.todayStr();
+    document.getElementById('panelDate').textContent =
+      App.parseDate(selected).toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' }) + (isToday ? ' · Today' : '');
+    const tasks = App.tasksByDate(selected).sort((a,b) => (a.createdAt||0)-(b.createdAt||0));
+    const list = document.getElementById('panelList');
+    document.getElementById('panelSub').textContent = tasks.length ? `${tasks.length} task${tasks.length>1?'s':''} due this day` : 'Nothing due this day';
+
+    if(tasks.length === 0){
+      list.innerHTML = `<div class="empty-state"><i class="fa-solid fa-mug-hot"></i><span>No tasks yet</span></div>`;
+      return;
+    }
+    list.innerHTML = tasks.map(t => {
+      const info = App.dueInfo(t);
+      return `<div class="task" draggable="false" style="cursor:default;">
+        <div class="task-top">
+          <div class="task-title">${App.escapeHtml(t.title)}</div>
+          <div class="task-actions" style="opacity:1;">
+            <button data-edit="${t.id}"><i class="fa-solid fa-pen"></i></button>
+            <button data-del="${t.id}"><i class="fa-solid fa-trash"></i></button>
+          </div>
+        </div>
+        ${t.description ? `<div class="task-desc">${App.escapeHtml(t.description)}</div>` : ''}
+        <div class="task-foot"><span class="due-chip ${info.cls}"><i class="fa-solid ${info.icon}"></i> ${info.text}</span></div>
+      </div>`;
+    }).join('');
+
+    list.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => App.openEditTaskModal(b.dataset.edit)));
+    list.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => {
+      const task = App.getTask(b.dataset.del);
+      App.deleteTask(b.dataset.del);
+      if(task) App.showToast(`"${task.title}" deleted`, 'danger', 'fa-trash');
+    }));
+  }
+
+  document.getElementById('prevMonth').addEventListener('click', () => {
+    const d = App.parseDate(viewDate); d.setMonth(d.getMonth()-1);
+    viewDate = App.toDateStr(d); renderCal();
+  });
+  document.getElementById('nextMonth').addEventListener('click', () => {
+    const d = App.parseDate(viewDate); d.setMonth(d.getMonth()+1);
+    viewDate = App.toDateStr(d); renderCal();
+  });
+
+  document.addEventListener('tasks:changed', () => { renderCal(); renderPanel(); });
+  renderCal();
+  renderPanel();
+})();
+</script>
+</body>
+</html>

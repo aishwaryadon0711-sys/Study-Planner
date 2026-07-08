@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — StudyFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark"><i class="fa-solid fa-graduation-cap"></i></div>
+      <div class="names"><strong>StudyFlow</strong><span>Study Planner</span></div>
+    </div>
+    <nav class="nav-list">
+      <a class="nav-link" href="index.html"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
+      <a class="nav-link" href="board.html"><i class="fa-solid fa-table-columns"></i><span>Board</span></a>
+      <a class="nav-link" href="weekly.html"><i class="fa-solid fa-calendar-week"></i><span>Weekly</span></a>
+      <a class="nav-link" href="daily.html"><i class="fa-solid fa-list-check"></i><span>Daily To-Do</span></a>
+      <a class="nav-link" href="calendar.html"><i class="fa-solid fa-calendar-days"></i><span>Calendar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="hint">Theme</span>
+      <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">
+        <div class="knob" data-theme-knob><i class="fa-solid fa-moon"></i></div>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1>Good to see you 👋</h1>
+        <p>Here's how your study plan is looking today.</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="addTaskBtn"><i class="fa-solid fa-plus"></i> Add Task</button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <section class="stat-grid" style="margin-bottom:20px;">
+        <div class="card stat total">
+          <div class="icon"><i class="fa-solid fa-layer-group"></i></div>
+          <div class="num" id="statTotal">0</div>
+          <div class="label">Total tasks</div>
+        </div>
+        <div class="card stat done">
+          <div class="icon"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="num" id="statDone">0</div>
+          <div class="label">Completed</div>
+        </div>
+        <div class="card stat streak">
+          <div class="icon"><i class="fa-solid fa-fire"></i></div>
+          <div class="num" id="statStreak">0</div>
+          <div class="label">Day streak</div>
+        </div>
+        <div class="card ring-card">
+          <div class="ring-wrap">
+            <svg width="70" height="70" viewBox="0 0 70 70">
+              <circle class="ring-bg" cx="35" cy="35" r="28"></circle>
+              <circle class="ring-fg" id="ringFg" cx="35" cy="35" r="28" stroke-dasharray="175.9" stroke-dashoffset="175.9"></circle>
+            </svg>
+            <div class="ring-pct" id="ringPct">0%</div>
+          </div>
+          <div class="ring-text">
+            <div class="label">Overall progress</div>
+            <div class="num" id="ringLabel">0 of 0 done</div>
+          </div>
+        </div>
+      </section>
+
+      <section style="display:grid; grid-template-columns: 1.6fr 1fr; gap:20px; align-items:start;" id="dashGrid">
+
+        <div style="display:flex; flex-direction:column; gap:20px;">
+          <div class="card" style="padding:20px 22px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+              <h3 style="font-size:15px;">Today's checklist</h3>
+              <a href="daily.html" class="btn-ghost btn" style="padding:7px 12px; font-size:12px;">Open <i class="fa-solid fa-arrow-right" style="margin-left:4px;"></i></a>
+            </div>
+            <div class="checklist" id="todayPreview"></div>
+          </div>
+
+          <div class="card" style="padding:20px 22px;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:14px;">
+              <h3 style="font-size:15px;">Upcoming this week</h3>
+              <a href="weekly.html" class="btn-ghost btn" style="padding:7px 12px; font-size:12px;">Weekly view <i class="fa-solid fa-arrow-right" style="margin-left:4px;"></i></a>
+            </div>
+            <div id="upcomingList" style="display:flex; flex-direction:column; gap:10px;"></div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:20px;">
+          <div class="card cal-card mini-cal">
+            <div class="cal-head">
+              <span class="month-label" id="miniMonthLabel"></span>
+              <a href="calendar.html" class="btn-icon" style="width:auto; padding:0 10px; font-size:11px;">Full <i class="fa-solid fa-expand" style="margin-left:4px;"></i></a>
+            </div>
+            <div id="miniCalendar"></div>
+          </div>
+
+          <div class="card" style="padding:20px 22px;">
+            <h3 style="font-size:15px; margin-bottom:14px;">Quick links</h3>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              <a href="board.html" class="btn-ghost btn" style="justify-content:flex-start;"><i class="fa-solid fa-table-columns"></i> Workspace</a>
+              <a href="weekly.html" class="btn-ghost btn" style="justify-content:flex-start;"><i class="fa-solid fa-calendar-week"></i> Weekly planner</a>
+              <a href="daily.html" class="btn-ghost btn" style="justify-content:flex-start;"><i class="fa-solid fa-list-check"></i> Daily to-do & streak</a>
+              <a href="calendar.html" class="btn-ghost btn" style="justify-content:flex-start;"><i class="fa-solid fa-calendar-days"></i> Full calendar</a>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">Add Task</h2>
+      <button id="modalClose"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="taskForm">
+      <div class="field">
+        <label for="fTitle">Title</label>
+        <input type="text" id="fTitle" placeholder="e.g. Finish chapter 4 notes" required maxlength="80">
+      </div>
+      <div class="field">
+        <label for="fDesc">Description (optional)</label>
+        <textarea id="fDesc" placeholder="Add extra detail..." maxlength="300"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="fDate">Due date</label>
+          <input type="date" id="fDate" required>
+        </div>
+        <div class="field">
+          <label for="fStatus">Column</label>
+          <select id="fStatus">
+            <option value="todo">To Do</option>
+            <option value="progress">In Progress</option>
+            <option value="done">Completed</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost btn" id="modalCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> <span id="submitLabel">Save Task</span></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script src="app.js"></script>
+<script>
+(function(){
+  App.initTheme();
+  App.initSidebarActive();
+  App.initTaskModal();
+  document.getElementById('addTaskBtn').addEventListener('click', () => App.openAddTaskModal());
+
+  const RING_CIRC = 2 * Math.PI * 28;
+
+  function renderStats(){
+    const tasks = App.loadTasks();
+    const total = tasks.length;
+    const done = tasks.filter(t => t.status === 'done').length;
+    const pct = total === 0 ? 0 : Math.round((done/total)*100);
+    document.getElementById('statTotal').textContent = total;
+    document.getElementById('statDone').textContent = done;
+    document.getElementById('statStreak').textContent = App.calculateStreak().current;
+    document.getElementById('ringPct').textContent = pct + '%';
+    document.getElementById('ringLabel').textContent = `${done} of ${total} done`;
+    const ring = document.getElementById('ringFg');
+    ring.style.strokeDasharray = RING_CIRC;
+    ring.style.strokeDashoffset = RING_CIRC - (RING_CIRC * pct/100);
+  }
+
+  function renderTodayPreview(){
+    const items = App.loadDailyItems();
+    const log = App.loadDailyLog();
+    const today = App.todayStr();
+    const wrap = document.getElementById('todayPreview');
+    if(items.length === 0){
+      wrap.innerHTML = `<div class="empty-state" style="padding:14px;"><i class="fa-solid fa-list-check"></i><span>No daily items yet — add some on the Daily page</span></div>`;
+      return;
+    }
+    wrap.innerHTML = items.slice(0,5).map(it => {
+      const checked = !!(log[today] && log[today][it.id]);
+      return `<div class="check-item ${checked?'done':''}">
+        <div class="checkbox ${checked?'checked':''}">${checked?'<i class="fa-solid fa-check"></i>':''}</div>
+        <div class="check-title">${App.escapeHtml(it.title)}</div>
+      </div>`;
+    }).join('');
+  }
+
+  function renderUpcoming(){
+    const tasks = App.loadTasks().filter(t => t.status !== 'done' && t.dueDate);
+    const today = App.todayStr();
+    const weekAhead = App.addDays(today, 7);
+    const upcoming = tasks.filter(t => t.dueDate >= App.addDays(today,-30) && t.dueDate <= weekAhead)
+      .sort((a,b) => a.dueDate.localeCompare(b.dueDate)).slice(0,6);
+    const wrap = document.getElementById('upcomingList');
+    if(upcoming.length === 0){
+      wrap.innerHTML = `<div class="empty-state" style="padding:14px;"><i class="fa-solid fa-mug-hot"></i><span>Nothing due soon. Nice and clear!</span></div>`;
+      return;
+    }
+    wrap.innerHTML = upcoming.map(t => {
+      const info = App.dueInfo(t);
+      return `<div style="display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; background:var(--surface-strong); border:1px solid var(--border); border-radius:10px;">
+        <span style="font-size:13px; font-weight:600;">${App.escapeHtml(t.title)}</span>
+        <span class="due-chip ${info.cls}"><i class="fa-solid ${info.icon}"></i> ${info.text}</span>
+      </div>`;
+    }).join('');
+  }
+
+  function renderMiniCal(){
+    document.getElementById('miniMonthLabel').textContent = App.parseDate(App.todayStr()).toLocaleDateString(undefined,{month:'long', year:'numeric'});
+    App.renderCalendar(document.getElementById('miniCalendar'), App.todayStr(), {
+      mini:true,
+      onSelect: (d) => { window.location.href = 'calendar.html?date=' + d; }
+    });
+  }
+
+  function renderAll(){ renderStats(); renderTodayPreview(); renderUpcoming(); renderMiniCal(); }
+  document.addEventListener('tasks:changed', renderAll);
+  document.addEventListener('daily:changed', renderAll);
+  renderAll();
+})();
+</script>
+</body>
+</html>

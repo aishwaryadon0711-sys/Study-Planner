@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Board — StudyFlow</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark"><i class="fa-solid fa-graduation-cap"></i></div>
+      <div class="names"><strong>StudyFlow</strong><span>Study Planner</span></div>
+    </div>
+    <nav class="nav-list">
+      <a class="nav-link" href="index.html"><i class="fa-solid fa-gauge-high"></i><span>Dashboard</span></a>
+      <a class="nav-link" href="board.html"><i class="fa-solid fa-table-columns"></i><span>Board</span></a>
+      <a class="nav-link" href="weekly.html"><i class="fa-solid fa-calendar-week"></i><span>Weekly</span></a>
+      <a class="nav-link" href="daily.html"><i class="fa-solid fa-list-check"></i><span>Daily To-Do</span></a>
+      <a class="nav-link" href="calendar.html"><i class="fa-solid fa-calendar-days"></i><span>Calendar</span></a>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="hint">Theme</span>
+      <button class="theme-toggle" data-theme-toggle aria-label="Toggle theme">
+        <div class="knob" data-theme-knob><i class="fa-solid fa-moon"></i></div>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <h1>Workspace</h1>
+        <p>Drag tasks across columns as you work through them.</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-primary" id="addTaskBtn"><i class="fa-solid fa-plus"></i> Add Task</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="toolbar">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" id="searchInput" placeholder="Search tasks by title...">
+        </div>
+        <select class="sort-select" id="sortSelect">
+          <option value="created">Sort: Recently added</option>
+          <option value="due-asc">Sort: Due date (earliest)</option>
+          <option value="due-desc">Sort: Due date (latest)</option>
+        </select>
+      </div>
+
+      <section class="board" id="board">
+        <div class="column col-todo" data-status="todo">
+          <div class="col-head"><div class="title"><span class="dot"></span> To Do</div><div class="count" id="countTodo">0</div></div>
+          <div class="col-body" id="body-todo"></div>
+        </div>
+        <div class="column col-progress" data-status="progress">
+          <div class="col-head"><div class="title"><span class="dot"></span> In Progress</div><div class="count" id="countProgress">0</div></div>
+          <div class="col-body" id="body-progress"></div>
+        </div>
+        <div class="column col-done" data-status="done">
+          <div class="col-head"><div class="title"><span class="dot"></span> Completed</div><div class="count" id="countDone">0</div></div>
+          <div class="col-body" id="body-done"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">Add Task</h2>
+      <button id="modalClose"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <form id="taskForm">
+      <div class="field">
+        <label for="fTitle">Title</label>
+        <input type="text" id="fTitle" placeholder="e.g. Finish chapter 4 notes" required maxlength="80">
+      </div>
+      <div class="field">
+        <label for="fDesc">Description (optional)</label>
+        <textarea id="fDesc" placeholder="Add extra detail..." maxlength="300"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="fDate">Due date</label>
+          <input type="date" id="fDate" required>
+        </div>
+        <div class="field">
+          <label for="fStatus">Column</label>
+          <select id="fStatus">
+            <option value="todo">To Do</option>
+            <option value="progress">In Progress</option>
+            <option value="done">Completed</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-ghost btn" id="modalCancel">Cancel</button>
+        <button type="submit" class="btn btn-primary"><i class="fa-solid fa-check"></i> <span id="submitLabel">Save Task</span></button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script src="app.js"></script>
+<script>
+(function(){
+  App.initTheme();
+  App.initSidebarActive();
+  App.initTaskModal();
+  document.getElementById('addTaskBtn').addEventListener('click', () => App.openAddTaskModal());
+
+  const bodies = { todo: document.getElementById('body-todo'), progress: document.getElementById('body-progress'), done: document.getElementById('body-done') };
+  const counts = { todo: document.getElementById('countTodo'), progress: document.getElementById('countProgress'), done: document.getElementById('countDone') };
+  const searchInput = document.getElementById('searchInput');
+  const sortSelect = document.getElementById('sortSelect');
+  let dragId = null;
+
+  function emptyStateEl(status, isSearch){
+    const div = document.createElement('div');
+    div.className = 'empty-state';
+    const icons = { todo:'fa-clipboard-list', progress:'fa-mug-hot', done:'fa-champagne-glasses' };
+    div.innerHTML = `<i class="fa-solid ${isSearch ? 'fa-magnifying-glass' : icons[status]}"></i><span>${isSearch ? 'No tasks match your search' : 'No tasks yet'}</span>`;
+    return div;
+  }
+
+  function taskCard(task){
+    const el = document.createElement('div');
+    el.className = `task ${App.urgentClass(task)}`;
+    el.draggable = true;
+    el.dataset.id = task.id;
+    const info = App.dueInfo(task);
+    el.innerHTML = `
+      <div class="task-top">
+        <div class="task-title">${App.escapeHtml(task.title)}</div>
+        <div class="task-actions">
+          <button class="edit" title="Edit"><i class="fa-solid fa-pen"></i></button>
+          <button class="del" title="Delete"><i class="fa-solid fa-trash"></i></button>
+        </div>
+      </div>
+      ${task.description ? `<div class="task-desc">${App.escapeHtml(task.description)}</div>` : ''}
+      <div class="task-foot">
+        <span class="due-chip ${info.cls}"><i class="fa-solid ${info.icon}"></i> ${info.text}</span>
+        <i class="fa-solid fa-grip-lines drag-handle"></i>
+      </div>`;
+    el.querySelector('.edit').addEventListener('click', (e) => { e.stopPropagation(); App.openEditTaskModal(task.id); });
+    el.querySelector('.del').addEventListener('click', (e) => { e.stopPropagation(); App.deleteTask(task.id); App.showToast(`"${task.title}" deleted`, 'danger', 'fa-trash'); });
+    el.addEventListener('dragstart', (e) => { dragId = task.id; el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try{ e.dataTransfer.setData('text/plain', task.id); }catch(err){} });
+    el.addEventListener('dragend', () => { el.classList.remove('dragging'); dragId = null; });
+    return el;
+  }
+
+  function render(){
+    const query = searchInput.value.trim().toLowerCase();
+    const sortMode = sortSelect.value;
+    const tasks = App.loadTasks();
+    let filtered = tasks.filter(t => t.title.toLowerCase().includes(query));
+    filtered.sort((a,b) => {
+      if(sortMode === 'due-asc') return (a.dueDate||'9999').localeCompare(b.dueDate||'9999');
+      if(sortMode === 'due-desc') return (b.dueDate||'0000').localeCompare(a.dueDate||'0000');
+      return a.createdAt - b.createdAt;
+    });
+    ['todo','progress','done'].forEach(status => {
+      const list = filtered.filter(t => t.status === status);
+      bodies[status].innerHTML = '';
+      counts[status].textContent = tasks.filter(t=>t.status===status).length;
+      if(list.length === 0) bodies[status].appendChild(emptyStateEl(status, query.length > 0));
+      else list.forEach(task => bodies[status].appendChild(taskCard(task)));
+    });
+  }
+
+  document.querySelectorAll('.column').forEach(col => {
+    col.addEventListener('dragover', (e) => { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; col.classList.add('drag-over'); });
+    col.addEventListener('dragleave', () => col.classList.remove('drag-over'));
+    col.addEventListener('drop', (e) => {
+      e.preventDefault();
+      col.classList.remove('drag-over');
+      const id = dragId || e.dataTransfer.getData('text/plain');
+      if(!id) return;
+      const task = App.getTask(id);
+      if(!task) return;
+      const newStatus = col.dataset.status;
+      const wasNotDone = task.status !== 'done';
+      App.updateTask(id, { status: newStatus });
+      if(newStatus === 'done' && wasNotDone){
+        App.celebrate(col);
+        App.showToast(`"${task.title}" completed 🎉`, 'success', 'fa-circle-check');
+      } else {
+        App.showToast(`Moved to ${newStatus === 'todo' ? 'To Do' : newStatus === 'progress' ? 'In Progress' : 'Completed'}`, 'default', 'fa-arrow-right-arrow-left');
+      }
+    });
+  });
+
+  searchInput.addEventListener('input', render);
+  sortSelect.addEventListener('change', render);
+  document.addEventListener('tasks:changed', render);
+  render();
+})();
+</script>
+</body>
+</html>
